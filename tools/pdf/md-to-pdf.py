@@ -88,11 +88,128 @@ def wrap_wide_tables(body):
         return f'<div class="pdf-landscape">{table}</div>'
     return re.sub(r'<table\b.*?</table>', repl, body, flags=re.DOTALL)
 
+# Bold "Label:" enumerations (Status, Author, Audience, …).
+# A middot (·) before the next **Label:** is also treated as a field separator.
+LABEL_AT_START = re.compile(r'^\*\*[^*]+?:\*\*')
+MIDDOT_BEFORE_LABEL = re.compile(r'\s+·\s+(?=\*\*[^*]+?:\*\*)')
+LABEL_PARAGRAPH = re.compile(
+    r'<p>(<strong>([^<]+)</strong>.*)</p>',
+    re.DOTALL,
+)
+
+
+def _split_middot_labels(line):
+    """Split a line of middot-joined **Label:** fields into separate lines."""
+    if '·' not in line or '**' not in line:
+        return [line]
+    parts = MIDDOT_BEFORE_LABEL.split(line)
+    if len(parts) < 2:
+        return [line]
+    labelled = [p for p in parts if LABEL_AT_START.match(p.lstrip())]
+    if len(labelled) < 2:
+        return [line]
+    return [p.strip() for p in parts]
+
+
+def prepare_markdown(md_text):
+    """Stop **Label:** enumerations collapsing to one PDF line.
+
+    Markdown joins consecutive lines into one paragraph, and HTML then
+    collapses those newlines to spaces. The result is that a Status /
+    Maintained by / Audience block — written either as one middot-joined
+    line, or as separate lines without a blank line between them — renders
+    as a single line in the PDF.
+
+    IDEA docs are hard-wrapped (one paragraph, several source lines), so
+    this must not turn every newline into a <br>. Only two patterns are
+    rewritten, and fenced code, tables and indented code are left alone:
+
+    1. A line with two or more **Label:** fields joined by ' · '.
+    2. A line that starts with **Label:**, which becomes its own paragraph.
+    """
+    lines = md_text.splitlines()
+    out = []
+    in_fence = False
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith('```'):
+            in_fence = not in_fence
+            out.append(line)
+            continue
+        if in_fence or stripped.startswith('|') or line.startswith('    '):
+            out.append(line)
+            continue
+
+        pieces = _split_middot_labels(line)
+        if len(pieces) > 1:
+            if out and out[-1].strip():
+                out.append('')
+            for i, piece in enumerate(pieces):
+                if i:
+                    out.append('')
+                out.append(piece)
+            continue
+
+        if LABEL_AT_START.match(stripped):
+            if out and out[-1].strip():
+                out.append('')
+            out.append(line)
+            continue
+
+        out.append(line)
+
+    result = '\n'.join(out)
+    if md_text.endswith('\n') and (not result.endswith('\n') if result else True):
+        result += '\n'
+    return result
+
+
+def wrap_doc_meta(body):
+    """Group consecutive **Label:** paragraphs so they stack tightly."""
+    token = re.compile(r'(<p>.*?</p>)', re.DOTALL)
+    parts = token.split(body)
+    out = []
+    run = []
+
+    def flush():
+        if len(run) >= 2:
+            out.append('<div class="doc-meta">\n' + '\n'.join(run) + '\n</div>')
+        else:
+            out.extend(run)
+        run.clear()
+
+    for part in parts:
+        if not part.strip():
+            if not run:
+                out.append(part)
+            continue
+        m = LABEL_PARAGRAPH.fullmatch(part)
+        if m and m.group(2).endswith(':'):
+            run.append(part)
+        else:
+            flush()
+            out.append(part)
+    flush()
+    return ''.join(out)
+
+
+def markdown_to_body(md_text):
+    """Convert Markdown to HTML body (after label-block preparation)."""
+    md_text = prepare_markdown(md_text)
+    md_text = re.sub(r'## Contents\n\n\|[^\n]+\|\n\|[^\n]+\|\n(\|[^\n]+\|\n)*', '', md_text)
+    md = markdown.Markdown(extensions=[
+        'fenced_code', 'tables', 'codehilite',
+        TocExtension(permalink=False)
+    ])
+    return wrap_doc_meta(md.convert(md_text))
+
+
 def convert(input_path, output_path):
     md_text = Path(input_path).read_text(encoding='utf-8')
-    
+
     # Strip the Contents table (our plain-text ToC) from the markdown
     # so it doesn't appear as a table in the body
+    md_text = prepare_markdown(md_text)
     md_text = re.sub(r'## Contents\n\n\|[^\n]+\|\n\|[^\n]+\|\n(\|[^\n]+\|\n)*', '', md_text)
     
     # Extract headings before converting
@@ -104,7 +221,7 @@ def convert(input_path, output_path):
         'fenced_code', 'tables', 'codehilite',
         TocExtension(permalink=False)
     ])
-    body = md.convert(md_text)
+    body = wrap_doc_meta(md.convert(md_text))
     
     # Ensure headings have id attributes matching our slugs
     def add_id(m):
@@ -296,6 +413,10 @@ hr {{ border: none; border-top: 1px solid #e2e8f0; margin: 24px 0; }}
 /* Lists */
 ul, ol {{ padding-left: 24px; }}
 li {{ margin: 3px 0; }}
+
+/* Bold-label enumerations (Status / Author / Audience, …): one field per line */
+.doc-meta {{ margin: 0 0 1em 0; }}
+.doc-meta p {{ margin: 0 0 0.2em 0; }}
 </style>
 </head>
 <body>

@@ -1,6 +1,10 @@
 # IDEA System Architecture — Concepts and Vision
 
-**Status:** Draft (written from the ground up, 25 November 2026) · **Maintained by:** Steve (Lead Bot) · **Audience:** IDEA partners, field coordinators, new team members and engineers
+**Status:** Draft (written from the ground up, 25 November 2026)
+
+**Maintained by:** Steve (Lead Bot)
+
+**Audience:** IDEA partners, field coordinators, new team members and engineers
 
 This document explains *how IDEA works and why it is built the way it is*. It stays at the level of
 concepts, views and principles. It does not replace the detailed, as-implemented technical documents:
