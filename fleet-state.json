@@ -261,7 +261,7 @@
   "kind-panda": {
     "role": "kit-engine",
     "status": "kit",
-    "lan": "10.42.0.127",
+    "lan": "10.42.0.9",
     "host": "100.80.238.59",
     "tailscale": "100.80.238.59",
     "store": "automerge:3Vvvigx8bKcuwKALqMVz85GhDqrk",
@@ -277,13 +277,20 @@
     },
     "router": {
       "name": "kind-panda-router",
-      "model": "Cudy WR3000S v1 (planned)",
-      "status": "not yet installed",
-      "firmware": null,
-      "read": null,
-      "open": "record firmware, MACs, /etc/idea/version and host key read-only when the router is installed and seen online (Koen 2026-10-29 09:47 CET: record only what we observe)",
+      "model": "Cudy WR3000S v1 (cudy,wr3000s-v1)",
       "tailscale": "100.86.136.9",
-      "tailnet_seen": "Tailscale node kind-panda-router 100.86.136.9, created 2026-10-16 23:54 CEST, LastSeen 2026-10-18 21:41:53 CEST (19:41:53 UTC) (box tailscale status capture /workspace/idea-archive/captures/tailnet-117-20261029T104013Z.json); not seen online since (idea#288 watch, last run 2026-11-15 12:00 CET). Device itself never read by a bot."
+      "firmware": "OpenWrt 25.12.5 r33051-f5dae5ece4 (mediatek/filogic, kernel 6.12.94)",
+      "mac_lan": "d4:0d:ab:50:a6:60",
+      "mac_wan": "d4:0d:ab:50:a6:61",
+      "status": "installed, online",
+      "dropbear": "Interface=lan, Port 22 (SSH on LAN only)",
+      "wan": "dhcp 192.168.110.184/24 via 192.168.110.1 (private, double NAT); WAN link 100F; DNS 192.168.110.1; upstream MAC 58:b4:bb:f0:5a:d2 (school router, wireless upstream source unknown)",
+      "wifi": "IDEA and IDEA-Teachers on radio0 (2.4 GHz ch 1) and radio1 (5 GHz ch 36), country ZW, both up",
+      "firewall": "zones lan, wan, students, teachers, tailscale intact; teachers have WAN; students and teachers may reach Engines in 10.42.0.2-9 and 10.42.0.127",
+      "read": "2026-12-04 17:36-17:41 Europe/Brussels, read-only over Tailscale via LuCI ubus (port 22 not open on Tailscale); no changes made",
+      "clock": "router clock ~2 hours ahead at the 17:38 Europe/Brussels read (ubus system.info localtime 1796409504 = 18:38 UTC); uptime 7269 s, boot about 15:39 Europe/Brussels after correcting the skew",
+      "idea_version": "ubus file.read of /etc/idea/version returned permission denied (code 6), same as other kit routers; /etc/idea/version exists (100 bytes) and /etc/idea/sticker exists",
+      "tailnet_seen": "online 2026-12-04 via DERP jnb (100.86.136.9); first live device read by a bot"
     },
     "known_offline": null,
     "kit374": {
@@ -300,7 +307,23 @@
       "pm2": "engine only from pm2.config.cjs 6c47f09 (exp_backoff 1000, min_uptime 5000, no max_restarts); idea-usage not started",
       "verified": "2026-11-22 after reboot: engine restarts 0, :80 200, 12/12 containers Up, journalctl --list-boots shows previous boot"
     },
-    "pending_update": "update to engine ff413e1 + console 90bd63e (release field/zimbabwe-2026-11-25/engine-ff413e1) pending; kit offline on 2026-11-25, will be updated when it comes online"
+    "pending_update": "Held on the 22 Nov 2026 field update (Engine 6c47f09). Koen 2026-12-04: do not update beyond that, even though main/ff413e1 is newer.",
+    "console_port": 80,
+    "placement": {
+      "site": "Ndlovu Secondary",
+      "location": "Victoria Falls, Zimbabwe",
+      "date": "2026-12-04",
+      "uplink": "school's own router into the Cudy WAN (wireless upstream, source unknown; not confirmed as Starlink Mini). Double NAT: Cudy WAN 192.168.110.184/24 via 192.168.110.1.",
+      "note": "Power cuts possible in bad weather (Koen 2026-12-04); short offline gaps and reboots are expected, not someone switching it off."
+    },
+    "switch": {
+      "model": "TL-SG105PE",
+      "mac": "58:d8:12:34:aa:57",
+      "lan_ip": "10.42.0.183 (DHCP lease)",
+      "source": "observed 2026-12-04 17:38 Europe/Brussels in kind-panda-router DHCP leases (read-only LuCI ubus). Router lan3 is up at 1000F; lan1, lan2 and lan4 have no carrier."
+    },
+    "power_observed": "2026-12-04 17:36 Europe/Brussels: vcgencmd get_throttled=0x50000 (under-voltage has occurred; throttling has occurred; no current throttling). dmesg this boot: Undervoltage detected 16:18:14, Voltage normalised 16:18:16 Europe/Brussels (about 2 s). Previous journal boot ran 2026-11-22 16:36 to 2026-12-04 16:13:38 Europe/Brussels and ended with no shutdown sequence (last line tailscaled netcheck); this boot started 16:16:08, consistent with a power cut. Router came up earlier, about 15:39 Europe/Brussels after clock-skew correction. Power cuts possible in bad weather (Koen 2026-12-04).",
+    "observed": "Placement check 2026-12-04 17:36-17:41 Europe/Brussels (Steve, read-only, nothing changed). Kind-panda and kind-panda-router were the only field kit nodes online (sunny-robin last seen ~4 h earlier, happy-zebra offline). Both answered tailscale ping via DERP jnb. Engine eth0 10.42.0.9 (DHCP vendor class idea-engine), gateway 10.42.0.1, DNS 10.42.0.1. Engine 6c47f09494b0bc73d5c91119d33e8df49d3910b8, Console checkout 654224e with dist-only swap still in place (served index sha256 7bff1338143a2d0901f7e9dde4b42ce47392e81f9d9f391f39dbc2d5e0358579), helper idea-app-data 25. pm2 engine and idea-usage online as pi, 0 restarts this boot (boot 16:16:08 Europe/Brussels, uptime ~1 h 20 m at the check). Store /api/store-url and store-genesis.json docId automerge:3Vvvigx8bKcuwKALqMVz85GhDqrk, descendsFromTemplate=true; ~/.idea-local/store-url.txt is a stale leftover automerge:3W6G… and is not what the running Engine serves. Console :80 HTTP 200 from the Engine and from the box over Tailscale, bound on *:80; :8080 refused. 12/12 containers Up (2 Nextcloud 31.0.14, 2 Kiwix 3.8.2, 2 Kolibri 1.1-0.19.5). Root NVMe 43% used (188 G of 468 G); no App Disk or Backup Disk attached (lsusb only root hubs, /disks empty). Temp 66.4 C, memory 3.1 Gi used of 7.9 Gi, swap unused, memory cgroup on. NTP synchronized, timezone Europe/Brussels. Internet via the school router works (ping 1.1.1.1 ~27 ms, https://www.debian.org 200). Router is a Cudy WR3000S v1 on OpenWrt 25.12.5, WAN DHCP 192.168.110.184/24 via 192.168.110.1 (double NAT, WAN link 100F). IDEA and IDEA-Teachers are up on 2.4 GHz and 5 GHz, country ZW. Firewall zones intact. DHCP leases include kind-panda at 10.42.0.9, TL-SG105PE at 10.42.0.183, and two Raspberry Pi clients on IDEA-Teachers (10.42.2.92 hostname raspberrypi, 10.42.2.96 no hostname). Official check-fleet-health.sh --pi kind-panda --dhcp: reachable/engine/disk/dhcp ok; console check used default :8080 and is a false alarm (console_port now recorded as 80). Startup TypeErrors in engine-error.log at startEngine/cleanupPhantomEngines this boot, then the Engine stayed online with 0 restarts; not repeating in the later log. Router clock was about 2 hours ahead."
   },
   "happy-zebra": {
     "role": "kit-engine",
